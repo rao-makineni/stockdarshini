@@ -99,7 +99,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,te
 .det .tag{color:var(--dusk);font-size:14px;margin:0 0 4px}.det h3{font:clamp(26px,3.6vw,38px)/1.2 var(--head);margin:0 0 2px}
 .det .sym{color:var(--mute);margin:0 0 14px;font-family:var(--num)}.det .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
 .rng{font-size:clamp(17px,2vw,22px)!important;white-space:normal!important}
-.dtabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin:4px 0 16px;padding-bottom:8px}.dtabs .btn{flex:none}
+.dtabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin:4px 0 16px;padding-bottom:8px}.dtabs .btn{flex:none;font-size:14px;padding:6px 12px;min-height:36px;line-height:1.3}@media(max-width:600px){.dtabs{gap:5px}.dtabs .btn{font-size:13px;padding:5px 10px;min-height:34px}}
 .pf{height:clamp(240px,36vh,330px)}.rsi{height:120px}
 .ratios{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .ratio{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.ratio span{display:block;font-size:12px;color:var(--mute)}
@@ -514,9 +514,18 @@ function reasonOf(s){
  if(pd!=null&&Math.abs(pd)>=.05&&Math.sign(pd)!==Math.sign(d)&&Math.abs(d)>=.01)parts.push(up?tl(`ముందు రోజు ${pct(pd)} తగ్గిన తర్వాత తిరిగి పుంజుకుంది.`,`It bounced back after falling ${pct(pd)} the previous day.`):tl(`ముందు రోజు ${pct(pd)} పెరిగిన తర్వాత కొందరు లాభాలు తీసుకోవడం (profit booking) కారణం కావచ్చు.`,`After rising ${pct(pd)} the previous day, some profit booking may be the reason.`));
  if(i>=2&&s.ch[i-1]!=null&&s.ch[i-2]!=null&&Math.sign(s.ch[i-1])===Math.sign(d)&&Math.sign(s.ch[i-2])===Math.sign(d)&&Math.abs(d)>=.01)parts.push(tl(`వరుసగా 3 రోజులు ${dir.replace('ింది','ుతోంది')}.`,`It has ${up?'risen':'fallen'} 3 days in a row.`));
  if(recent.length){const x=recent[0];parts.push(`${tl('తాజా ','Latest ')}${(TL[x.type]||tl('ప్రకటన','announcement')).toLowerCase()} (${fmtD.format(new Date(x.date+'T00:00:00'))}): ${x.head}`);short=(TL[x.type]||tl('ప్రకటన','Announcement'))+': '+x.head}
+ if(s.wk!=null&&Math.abs(s.wk)>=.03&&dates.length>2){
+  const ab=v=>pct(Math.abs(v)).replace('+',''),F=fmtD.format(dates[0]),Lx=fmtD.format(dates[i]),wup=s.wk>0,CR={L:0,M:1,S:2,X:3,O:4};
+  const peers=S.filter(x=>x.ind===s.ind&&x.sym!==s.sym&&x.wk!=null),pm=peers.length>=2?median(peers.map(x=>x.wk)):null,mw=median(S.filter(x=>x.wk!=null).map(x=>x.wk));
+  const top=peers.slice().sort((a,b)=>(CR[META.cap[a.sym]||'O']-CR[META.cap[b.sym]||'O'])||Math.abs(b.wk)-Math.abs(a.wk)).slice(0,3).map(x=>`${x.sym} ${pct(x.wk)}`).join(', ');
+  let big=null;for(let k=1;k<=i;k++){const c=s.ch[k];if(c!=null&&(big==null||Math.abs(c)>Math.abs(s.ch[big])))big=k}
+  const bigT=big!=null&&Math.abs(s.ch[big])>=.015?tl(` అత్యధిక ${s.ch[big]>0?'పెరుగుదల':'తగ్గుదల'} ${fmtD.format(dates[big])} న (${pct(s.ch[big])}).`,` The biggest ${s.ch[big]>0?'rise':'fall'} was on ${fmtD.format(dates[big])} (${pct(s.ch[big])}).`):'';
+  const wide=pm!=null&&Math.sign(pm)===Math.sign(s.wk)&&Math.abs(pm)>=.4*Math.abs(s.wk)&&Math.abs(pm)>=.015;
+  parts.push(tl(`${F} నుండి ${Lx} వరకు ఈ స్టాక్ ${ab(s.wk)} ${wup?'పెరిగింది':'తగ్గింది'}; ఇదే “${s.ind}” పరిశ్రమలోని ${peers.length} ఇతర స్టాక్‌లు మధ్యస్థంగా ${pct(pm)}${top?` (${top})`:''}, మొత్తం మార్కెట్ ${pct(mw)}. ${wide?`కాబట్టి ఇది పరిశ్రమ మొత్తం ${wup?'పెరుగుదల':'తగ్గుదల'} — ఆ రంగానికి సంబంధించిన ధరలు, డిమాండ్ లేదా విధాన మార్పులు కారణం కావచ్చు.`:`కాబట్టి ఈ ${wup?'పెరుగుదల':'తగ్గుదల'} ఎక్కువగా ఈ కంపెనీకే ప్రత్యేకం — కంపెనీ వార్తలు, ఫలితాలు లేదా పెద్ద ఎత్తున ${wup?'కొనుగోళ్లు':'అమ్మకాలు'} కారణం కావచ్చు.`}`,
+   `From ${F} to ${Lx} the stock ${wup?'rose':'fell'} ${ab(s.wk)}; the ${peers.length} other stocks in its “${s.ind}” industry moved a median ${pct(pm)}${top?` (${top})`:''} and the whole market ${pct(mw)}. ${wide?`So this was an industry-wide ${wup?'rise':'fall'} — prices, demand or policy news for that industry are the likely reason.`:`So the ${wup?'rise':'fall'} was mostly specific to this company — company news, results or heavy ${wup?'buying':'selling'} are the likely reason.`}`)+bigT)}
  const ai=I&&I['Why'];
  if(ai)short=ai.split(/(?<=[.;।])\s/)[0];
- return {ai,auto:parts.join(' '),short,kind,up};
+ return {ai,auto:parts.join(' '),short,kind,up:kind==='flat'&&s.wk!=null&&Math.abs(s.wk)>=.03?s.wk>0:up};
 }
 function aboutHTML(s){
  const A=ABOUT[s.sym],f=FUND[s.sym],I=INS[s.sym],cap=META.cap[s.sym]||'O',ce=catEn(s),ct=catTe(s)||ce,g=k=>f?num(f[k]):null;
@@ -631,6 +640,7 @@ function show(sym,scroll){
  const v=s.c.filter(x=>x!=null),hi=v.length?Math.max(...v):null,lo=v.length?Math.min(...v):null,L=fmtD.format(dates[dates.length-1]);
  $('detail').innerHTML=`<p class="tag" data-raw>${catEn(s)?`<b class="catb">${esc(catBi(s))}</b> · `:''}${esc(te(s.sector))} · ${esc(s.ind)}</p><h3 data-raw>${esc(s.name)}</h3><p class="sym">NSE: ${esc(s.sym)}</p>
  <div class="kpis"><div class="k"><span>${tl('ముగింపు ధర, ','Close, ')}${esc(L)}</span><strong>${px(s.last)}</strong></div><div class="k"><span>${tl(esc(L)+' మార్పు','Change on '+esc(L))}</span><strong class="${cls(s.day)}">${pct(s.day)}</strong></div><div class="k"><span>${esc(fmtD.format(dates[0]))} → ${esc(L)}</span><strong class="${cls(s.wk)}">${pct(s.wk)}</strong></div><div class="k"><span>ఈ కాలంలో కనిష్ఠం – గరిష్ఠం</span><strong class="rng">${lo==null?'—':nf.format(lo)+' – '+nf.format(hi)}</strong></div></div>
+ ${reasonCard(s)}
  <div class="dtabs" role="tablist">${TABS.map(([k,t])=>`<button class="btn" role="tab" data-tab="${k}" aria-selected="${k===tab}">${t}${k==='news'?` (${NEWS.filter(x=>x.sym===s.sym).length})`:''}</button>`).join('')}</div>
  <div id="tabbody"></div>`;
  if(changed&&aiCtl){aiCtl.abort();aiCtl=null}
@@ -648,7 +658,7 @@ function renderTab(){
   const idx=dates.map((_,i)=>i).slice(k0);
   const mx=Math.max(.01,...idx.map(i=>Math.max(Math.abs(s.ch[i]||0),Math.abs(sa[i]||0),Math.abs(mkt[i]||0))));
   const bars=idx.map(i=>`<div class="br"><span>${esc(fmtD.format(dates[i]))}</span><div class="bars" style="gap:3px"><div class="bl"><span>స్టాక్</span>${bar(s.ch[i],mx)}<em class="${cls(s.ch[i])}">${pct(s.ch[i])}</em></div><div class="bl"><span>రంగం</span>${bar(sa[i],mx)}<em class="${cls(sa[i])}">${pct(sa[i])}</em></div><div class="bl"><span>మార్కెట్</span>${bar(mkt[i],mx)}<em class="${cls(mkt[i])}">${pct(mkt[i])}</em></div></div></div>`).join('');
-  b.innerHTML=reasonCard(s)+`<div class="fig pf" id="pf"><svg role="img" aria-label="${esc(s.sym)} ${tl('ముగింపు ధరలు','closing prices')}"></svg><div class="tip"></div></div><p class="note">రోజువారీ NSE ముగింపు ధరలు. ఏదైనా రోజుపై నొక్కితే ఆ రోజు ధర కనిపిస్తుంది.</p>
+  b.innerHTML=`<div class="fig pf" id="pf"><svg role="img" aria-label="${esc(s.sym)} ${tl('ముగింపు ధరలు','closing prices')}"></svg><div class="tip"></div></div><p class="note">రోజువారీ NSE ముగింపు ధరలు. ఏదైనా రోజుపై నొక్కితే ఆ రోజు ధర కనిపిస్తుంది.</p>
   <div class="grid2"><section><h4>రోజువారీ వివరాలు</h4><div class="scrollbox" style="max-height:420px"><table><thead><tr><th>తేదీ</th><th>ముగింపు</th><th>మార్పు</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div></section>
   <section><h4>రంగం, మార్కెట్‌తో పోలిక</h4><div class="bars">${bars}</div><p class="note">${tl(`రంగం: ${esc(te(s.sector))} లోని ${by[s.sector].length} స్టాక్‌ల మధ్యస్థ మార్పు. మార్కెట్: మొత్తం ${inN(S.length)} స్టాక్‌ల మధ్యస్థ మార్పు.`,`Sector: median change of the ${by[s.sector].length} stocks in ${esc(s.sector)}. Market: median change of all ${inN(S.length)} stocks.`)}</p></section></div>`;
   lineChart('pf',s);
